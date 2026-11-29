@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "source": "Siemens Security Advisories CSAF feed (TLP:WHITE)",
+    "feed_url": "https://cert-portal.siemens.com/productcert/csaf/ssa-feed-tlp-white.json",
+    "feed_id": "siemens-security-advisories-csaf-feed-tlp-white",
+    "feed_last_updated": "2026-11-27T00:00:00Z",
+    "collected": "2026-11-28",
+    "corpus_size": 879,
+    "note": "Aggregate counts only. No advisory text is stored or redistributed.",
+    "samples": {
+      "recency_weighted": {
+        "advisories": 245,
+        "selection": "Taken in feed order, which is ordered by most recently updated. Heavily weighted toward 2025-2026; not representative of the corpus by year.",
+        "used_for": "product_status and flags usage, where recency is the point"
+      },
+      "stratified": {
+        "advisories": 197,
+        "selection": "Up to 22 advisories per publication year, so no single year dominates.",
+        "used_for": "CWE distribution, remediation categories, CVSS, document status"
+      }
+    },
+    "correction": "An earlier pass used only the stratified sample and found 5 known_not_affected statements, implying the field was essentially unused. That was a sampling artifact: the stratified sample under-weights 2024-2026, which is where the practice actually lives. The recency-weighted scan corrects it."
+  },
+
+  "corpus": {
+    "total_advisories": 879,
+    "published_by_year": {
+      "2011": 1, "2012": 4, "2015": 1, "2016": 2, "2017": 5, "2018": 7,
+      "2019": 12, "2020": 21, "2021": 144, "2022": 143, "2023": 123,
+      "2024": 156, "2025": 141, "2026": 119
+    },
+    "last_updated_by_year": {
+      "2021": 107, "2022": 141, "2023": 127, "2024": 165, "2025": 162, "2026": 177
+    },
+    "revised_at_least_once": 388,
+    "revised_pct": 44.1,
+    "revision_lag_days": {
+      "min": 1, "p25": 91, "median": 245, "p75": 672, "p90": 1344, "max": 5240,
+      "mean": 519.8
+    }
+  },
+
+  "vex_usage": {
+    "sample": "recency_weighted",
+    "advisories_scanned": 245,
+    "cve_entries": 2695,
+    "known_affected_statements": 2265,
+    "known_not_affected_statements": 667,
+    "statement_ratio": 3.4,
+    "known_affected_product_refs": 16288,
+    "known_not_affected_product_refs": 1642,
+    "product_ref_ratio": 9.9,
+    "advisories_using_known_not_affected": 16,
+    "advisories_using_known_not_affected_pct": 6.5,
+    "advisories_using_flags": 13,
+    "flag_labels": {
+      "component_not_present": 9,
+      "vulnerable_code_not_present": 5,
+      "vulnerable_code_not_in_execute_path": 5,
+      "vulnerable_code_cannot_be_controlled_by_adversary": 1
+    },
+    "advisories_by_year_in_sample": {
+      "2012": 4, "2015": 1, "2017": 1, "2020": 2, "2021": 4,
+      "2022": 15, "2023": 8, "2024": 22, "2025": 108, "2026": 80
+    },
+    "advisories_using_known_not_affected_by_year": {
+      "2024": 2, "2025": 7, "2026": 7
+    },
+    "rate_by_year_pct": {
+      "2012": 0.0, "2015": 0.0, "2017": 0.0, "2020": 0.0, "2021": 0.0,
+      "2022": 0.0, "2023": 0.0, "2024": 9.1, "2025": 6.5, "2026": 8.8
+    }
+  },
+
+  "disclosure_shape": {
+    "sample": "stratified",
+    "advisories": 197,
+    "total_cve_entries": 2191,
+    "cves_per_advisory_mean": 11.12,
+    "cves_per_advisory_max": 544,
+    "total_product_entries": 5606,
+    "products_per_advisory_mean": 28.5,
+    "products_per_advisory_max": 585,
+    "document_status": { "interim": 111, "final": 86 },
+    "cvss_versions": { "3.1": 2198, "3.0": 1 },
+    "cvss_base_score_median": 7.3,
+    "remediation_categories": {
+      "vendor_fix": 5013,
+      "mitigation": 2412,
+      "none_available": 959,
+      "no_fix_planned": 128,
+      "workaround": 50
+    },
+    "advisories_with_no_vendor_fix": 16,
+    "top_cwes": [
+      ["CWE-20 Improper Input Validation", 512],
+      ["CWE-787 Out-of-bounds Write", 128],
+      ["CWE-476 NULL Pointer Dereference", 119],
+      ["CWE-416 Use After Free", 113],
+      ["CWE-125 Out-of-bounds Read", 94],
+      ["CWE-190 Integer Overflow or Wraparound", 77],
+      ["CWE-400 Uncontrolled Resource Consumption", 51],
+      ["CWE-311 Missing Encryption of Sensitive Data", 38],
+      ["CWE-119 Improper Restriction of Operations within the Bounds of a Memory Buffer", 34],
+      ["CWE-120 Buffer Copy without Checking Size of Input", 33]
+    ],
+    "largest_advisory": {
+      "id": "SSA-398330",
+      "cve_count": 544,
+      "subject": "Vulnerabilities in the additional GNU/Linux subsystem of the SIMATIC S7-1500 CPU 1518(F)-4 PN/DP MFP"
+    }
+  }
+}
