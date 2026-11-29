@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSAF Corpus Analysis — how a vendor actually discloses</title>
+<style>
+  body,.viz-root{color-scheme:light;--surface-1:#fff;--surface-2:#f7f7f5;--border:#e3e3e0;
+    --text-primary:#191919;--text-secondary:#666;--series-1:#257de0;--series-2:#f47230;--good:#008a17}
+  @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) body,
+    :root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;
+    --surface-2:#232323;--border:#363636;--text-primary:#efefef;--text-secondary:#9c9c9c;
+    --series-1:#338ced;--series-2:#e76624;--good:#0aac23}}
+  :root[data-theme="dark"] body,:root[data-theme="dark"] .viz-root{color-scheme:dark;
+    --surface-1:#191919;--surface-2:#232323;--border:#363636;--text-primary:#efefef;
+    --text-secondary:#9c9c9c;--series-1:#338ced;--series-2:#e76624;--good:#0aac23}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--surface-2);color:var(--text-primary);
+    font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 72px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  h1{font-size:25px;margin:0 0 4px;letter-spacing:-.01em;max-width:720px}
+  .sub{color:var(--text-secondary);font-size:14px;margin:0}
+  .toggle{background:var(--surface-1);border:1px solid var(--border);color:var(--text-primary);
+    border-radius:8px;padding:7px 13px;font-size:13px;cursor:pointer}
+  .banner{margin:20px 0 0;padding:11px 14px;border-radius:8px;background:var(--surface-1);
+    border:1px solid var(--border);color:var(--text-secondary);font-size:13px}
+  section{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-top:16px}
+  h2{font-size:16px;margin:0 0 4px}
+  .lede{color:var(--text-secondary);font-size:13.5px;margin:0 0 18px}
+  .hero{display:flex;gap:30px;align-items:baseline;flex-wrap:wrap;margin:8px 0 14px}
+  .hero .n{font-size:38px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .hero .l{font-size:12.5px;color:var(--text-secondary);margin-top:2px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:20px 0 8px}
+  .tile{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+  .tile .label{font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+  .tile .value{font-size:28px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .tile .note{font-size:12px;color:var(--text-secondary);margin-top:3px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-weight:600;color:var(--text-secondary);font-size:12px;text-transform:uppercase;
+    letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .tick{font-size:11px;fill:var(--text-secondary)}
+  .barlabel{font-size:11px;fill:var(--text-primary);font-variant-numeric:tabular-nums}
+  .grid{stroke:var(--border);stroke-width:1;opacity:.55}
+  .axis{stroke:var(--border);stroke-width:1}
+  .correction{border-left:3px solid var(--series-2);padding:2px 0 2px 14px;margin:0;
+    color:var(--text-secondary);font-size:13.5px}
+  .foot{color:var(--text-secondary);font-size:12.5px;margin-top:28px}
+  .bar-g:hover rect{opacity:.78}
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+<header>
+  <div>
+    <h1>The machine-readable "not affected" is rare, and it only starts in 2024.</h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <button class="toggle" id="themeBtn" type="button">Dark mode</button>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<section>
+  <h2>Positive and negative statements</h2>
+  <p class="lede">CSAF lets a vendor state per product that a CVE does <em>not</em> apply — the
+     statement that stops every customer re-investigating the same question. Counted two ways,
+     because one statement can name many products.</p>
+  <div class="hero" id="hero"></div>
+  <p class="lede" style="margin:0" id="heroNote"></p>
+</section>
+
+<section>
+  <h2>When vendors started doing it</h2>
+  <p class="lede" id="yearLede"></p>
+  <div id="yearRate"></div>
+  <table id="yearTable" style="margin-top:16px"></table>
+</section>
+
+<section>
+  <h2>Which justification gets used</h2>
+  <p class="lede">Presence is cheap to establish from an SBOM. Reachability needs someone to read
+     the code. The distribution shows which analyses are affordable at scale.</p>
+  <div id="flagChart"></div>
+</section>
+
+<section>
+  <h2>A correction worth reading</h2>
+  <p class="correction" id="correction"></p>
+</section>
+
+<div class="tiles" id="tiles"></div>
+
+<section>
+  <h2>An advisory is not a one-time publication</h2>
+  <p class="lede" id="revLede"></p>
+  <div id="lagChart"></div>
+</section>
+
+<section>
+  <h2>Advisories published per year</h2>
+  <p class="lede">All 879 feed entries. Volume steps up sharply in 2021, then holds flat.</p>
+  <div id="pubChart"></div>
+</section>
+
+<section>
+  <h2>What customers are told to do</h2>
+  <p class="lede">Remediation entries across the stratified sample. A fix is the most common
+     answer, but "no fix available" is not rare — the shape of long industrial lifecycles.</p>
+  <div id="remChart"></div>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <div style="overflow-x:auto"><table id="methodTable"></table></div>
+</section>
+
+<p class="foot" id="foot"></p>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  const F=window.FINDINGS,M=F.meta,C=F.corpus,V=F.vex_usage,D=F.disclosure_shape;
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const cssv=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+  const btn=$('themeBtn');
+  btn.addEventListener('click',()=>{
+    const d=document.documentElement.getAttribute('data-theme')==='dark';
+    document.documentElement.setAttribute('data-theme',d?'light':'dark');
+    btn.textContent=d?'Dark mode':'Light mode';draw();
+  });
+
+  $('sub').textContent=`${M.source} · ${C.total_advisories} advisories in the feed · `
+    +`${V.advisories_scanned} scanned for VEX usage · collected ${M.collected}`;
+  $('banner').innerHTML='Computed from the vendor’s public CSAF feed. Aggregate counts only — '
+    +`no advisory text is redistributed. Feed last updated ${esc(M.feed_last_updated.slice(0,10))}.`;
+
+  $('hero').innerHTML=
+    `<div><div class="n" style="color:var(--series-2)">${V.known_affected_statements.toLocaleString()}</div>`
+    +`<div class="l"><code>known_affected</code> statements</div></div>`
+    +`<div><div class="n" style="color:var(--series-1)">${V.known_not_affected_statements.toLocaleString()}</div>`
+    +`<div class="l"><code>known_not_affected</code> statements</div></div>`
+    +`<div><div class="n">${V.statement_ratio} : 1</div><div class="l">by statement</div></div>`
+    +`<div><div class="n">${V.product_ref_ratio} : 1</div><div class="l">by product reference</div></div>`;
+  $('heroNote').innerHTML=`Only <strong>${V.advisories_using_known_not_affected} of `
+    +`${V.advisories_scanned} advisories (${V.advisories_using_known_not_affected_pct}%)</strong> use the field at all, `
+    +`and ${V.advisories_using_flags} attach a machine-readable justification flag. `
+    +`The two ratios measure different things: one statement can name many products.`;
+
+  const years=Object.keys(V.rate_by_year_pct).sort();
+  const firstUse=years.filter(y=>V.rate_by_year_pct[y]>0)[0];
+  const pre=years.filter(y=>y<firstUse).reduce((a,y)=>a+V.advisories_by_year_in_sample[y],0);
+  $('yearLede').innerHTML=`Not one sampled advisory published before <strong>${firstUse}</strong> uses `
+    +`<code>known_not_affected</code> — ${pre} advisories across ${years.filter(y=>y<firstUse).length} years, zero uses. `
+    +`Every advisory that does use it was published in ${firstUse} or later.`;
+
+  function barChart(el,rows,opts){
+    opts=opts||{};
+    const col=cssv(opts.color||'--series-1'),surf=cssv('--surface-1');
+    const padL=opts.padL||150,padR=opts.padR||90,padT=8,rowH=opts.rowH||28,barH=opts.barH||14;
+    const W=840,H=padT+rows.length*rowH+26;
+    const max=Math.max(...rows.map(r=>r[1]))||1;
+    const x=v=>padL+(v/max)*(W-padL-padR);
+    const mag=Math.pow(10,Math.floor(Math.log10(max)));
+    const step=(max/mag>5?2:1)*mag;
+    let g='';
+    for(let t=0;t<=max;t+=step){
+      g+=`<line class="grid" x1="${x(t)}" y1="${padT}" x2="${x(t)}" y2="${padT+rows.length*rowH}"/>`
+       +`<text class="tick" x="${x(t)}" y="${padT+rows.length*rowH+16}" text-anchor="middle">${+t.toFixed(2)}</text>`;
+    }
+    rows.forEach((r,i)=>{
+      const y=padT+i*rowH+5;
+      g+=`<g class="bar-g"><title>${esc(r[0])}: ${r[1]}${opts.suffix||''}</title>`
+       +`<text class="barlabel" x="${padL-10}" y="${y+barH-3}" text-anchor="end">${esc(r[0])}</text>`
+       +`<rect x="${padL}" y="${y}" width="${Math.max(2,x(r[1])-padL)}" height="${barH}" rx="4" fill="${col}" stroke="${surf}" stroke-width="2"/>`
+       +`<text class="barlabel" x="${x(r[1])+7}" y="${y+barH-3}">${r[1].toLocaleString()}${opts.suffix||''}</text></g>`;
+    });
+    g+=`<line class="axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+rows.length*rowH}"/>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+  }
+
+  function draw(){
+    barChart($('yearRate'),years.map(y=>[y,V.rate_by_year_pct[y]]),
+      {padL:60,padR:110,rowH:26,barH:13,color:'--series-1',suffix:'%'});
+    barChart($('flagChart'),Object.entries(V.flag_labels).sort((a,b)=>b[1]-a[1]),
+      {padL:310,color:'--series-2',rowH:28});
+    const L=C.revision_lag_days;
+    barChart($('lagChart'),[['minimum',L.min],['25th pct',L.p25],['median',L.median],
+      ['75th pct',L.p75],['90th pct',L.p90],['maximum',L.max]],{padL:110,color:'--series-2',suffix:'d'});
+    barChart($('pubChart'),Object.entries(C.published_by_year),{padL:60,rowH:25,barH:12});
+    barChart($('remChart'),Object.entries(D.remediation_categories),{padL:150,color:'--series-2'});
+  }
+
+  $('yearTable').innerHTML='<thead><tr><th>Year</th><th class="num">Sampled</th>'
+    +'<th class="num">Using it</th><th class="num">Rate</th></tr></thead><tbody>'
+    +years.map(y=>`<tr><td>${y}</td><td class="num">${V.advisories_by_year_in_sample[y]}</td>`
+      +`<td class="num">${V.advisories_using_known_not_affected_by_year[y]||0}</td>`
+      +`<td class="num">${V.rate_by_year_pct[y]}%</td></tr>`).join('')+'</tbody>';
+
+  $('correction').textContent=M.correction;
+
+  $('tiles').innerHTML=[
+    ['CVEs per advisory',D.cves_per_advisory_mean,`max ${D.cves_per_advisory_max} in one advisory`],
+    ['Products per advisory',D.products_per_advisory_mean,`max ${D.products_per_advisory_max}`],
+    ['Revised at least once',C.revised_pct+'%',`${C.revised_at_least_once} of ${C.total_advisories}`],
+    ['Median revision lag',C.revision_lag_days.median+'d',`p90 ${C.revision_lag_days.p90}d`],
+    ['Still interim',D.document_status.interim,`of ${D.advisories} sampled`],
+    ['Median CVSS',D.cvss_base_score_median,'base score, v3.1'],
+  ].map(([l,v,n])=>`<div class="tile"><div class="label">${esc(l)}</div>`
+    +`<div class="value">${esc(v)}</div><div class="note">${esc(n)}</div></div>`).join('');
+
+  $('revLede').innerHTML=`<strong>${C.revised_pct}% of all ${C.total_advisories} advisories have been revised `
+    +`since publication</strong>, a median of ${C.revision_lag_days.median} days later. The longest gap is `
+    +`${C.revision_lag_days.max.toLocaleString()} days — over fourteen years. Industrial products outlive the `
+    +`advisory that first described them. The largest advisory in the sample, `
+    +`${esc(D.largest_advisory.id)}, carries ${D.largest_advisory.cve_count} CVEs.`;
+
+  $('methodTable').innerHTML='<tbody>'+[
+    ['Feed',`<code>${esc(M.feed_url)}</code>`],
+    ['Corpus',`${C.total_advisories} advisories, all feed entries — one request`],
+    ['VEX usage',`${V.advisories_scanned} advisories in feed order. ${esc(M.samples.recency_weighted.selection)}`],
+    ['Disclosure shape',`${D.advisories} advisories. ${esc(M.samples.stratified.selection)}`],
+    ['Stored','Aggregate counts only; no advisory text'],
+  ].map(([k,v])=>`<tr><td style="color:var(--text-secondary);width:150px">${esc(k)}</td><td>${v}</td></tr>`).join('')+'</tbody>';
+
+  draw();
+  $('foot').textContent='Independent analysis of public data. Not affiliated with or endorsed by any vendor. '
+    +'Reproduce with: python src/analyze.py';
+})();
+</script>
+</body>
+</html>
